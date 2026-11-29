@@ -7,6 +7,7 @@ defmodule Peri.MixProject do
   def project do
     [
       app: :peri,
+      elixirc_paths: elixirc_paths(Mix.env()),
       version: @version,
       elixir: "~> 1.18",
       start_permanent: Mix.env() == :prod,
@@ -41,6 +42,9 @@ defmodule Peri.MixProject do
   defp description do
     "A Plug'n Play schema validator library, focused on raw data structures"
   end
+
+  defp elixirc_paths(:test), do: ["lib", "test/support"]
+  defp elixirc_paths(_), do: ["lib"]
 
   defp package do
     [

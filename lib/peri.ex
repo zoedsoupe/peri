@@ -853,7 +853,7 @@ defmodule Peri do
 
   defp spellcheck_candidates(_schema, _data), do: []
 
-  defp spellcheckable_key?(key), do: is_atom(key) or is_binary(key)
+  defp spellcheckable_key?(key), do: is_atom(key) or (is_binary(key) and String.valid?(key))
 
   defp enum_keys(enum) do
     Enum.flat_map(enum, fn
@@ -2421,14 +2421,30 @@ defmodule Peri do
     assert {:error, _errors} = validate_schema(schema)
     ```
   """
-  def validate_schema(schema) when is_enumerable(schema) do
+  def validate_schema(schema) when is_map(schema) and not is_struct(schema) do
+    validate_enumerable_schema(schema)
+  end
+
+  def validate_schema(schema) when is_list(schema) do
+    if Keyword.keyword?(schema) do
+      validate_enumerable_schema(schema)
+    else
+      validate_single_schema_type(schema)
+    end
+  end
+
+  def validate_schema(schema) do
+    validate_single_schema_type(schema)
+  end
+
+  defp validate_enumerable_schema(schema) do
     case traverse_definition(schema, Peri.Parser.new(schema, root_data: schema)) do
       %Peri.Parser{errors: [], data: data} -> {:ok, data}
       %Peri.Parser{errors: errors} -> {:error, errors}
     end
   end
 
-  def validate_schema(schema) do
+  defp validate_single_schema_type(schema) do
     case validate_type(schema, Peri.Parser.new(schema, root_data: schema)) do
       :ok ->
         {:ok, schema}
@@ -2750,7 +2766,7 @@ defmodule Peri do
     validate_type(type, p)
   end
 
-  defp validate_type({:tuple, types}, p) do
+  defp validate_type({:tuple, types}, p) when is_list(types) do
     Enum.reduce_while(types, :ok, fn type, :ok ->
       case validate_type(type, p) do
         :ok -> {:cont, :ok}
@@ -2766,7 +2782,7 @@ defmodule Peri do
     end
   end
 
-  defp validate_type({:oneof, types}, p) do
+  defp validate_type({:oneof, types}, p) when is_list(types) do
     Enum.reduce_while(types, :ok, fn type, :ok ->
       case validate_type(type, p) do
         :ok -> {:cont, :ok}
@@ -2776,14 +2792,30 @@ defmodule Peri do
     end)
   end
 
-  defp validate_type(schema, p) when is_enumerable(schema) do
+  defp validate_type(schema, p) when is_map(schema) and not is_struct(schema) do
+    validate_nested_schema(schema, p)
+  end
+
+  defp validate_type(schema, p) when is_list(schema) do
+    if Keyword.keyword?(schema) do
+      validate_nested_schema(schema, p)
+    else
+      invalid_schema_definition(schema)
+    end
+  end
+
+  defp validate_type(invalid, _p) do
+    invalid_schema_definition(invalid)
+  end
+
+  defp validate_nested_schema(schema, p) do
     case traverse_definition(schema, p) do
       %Peri.Parser{errors: []} -> :ok
       %Peri.Parser{errors: errors} -> {:error, errors}
     end
   end
 
-  defp validate_type(invalid, _p) do
+  defp invalid_schema_definition(invalid) do
     invalid = inspect(invalid, pretty: true)
     {:error, "invalid schema definition: %{invalid}", invalid: invalid}
   end
@@ -2950,7 +2982,9 @@ defmodule Peri do
     defp process_changeset(definition, attrs) do
       nested =
         definition
-        |> Enum.map(fn {key, def} -> {key, Map.take(def, [:type, :nested])} end)
+        |> Enum.map(fn {key, def} ->
+          {key, Map.take(def, [:type, :nested, :required, :conditional])}
+        end)
         |> Enum.filter(fn {_, def} -> def.nested end)
 
       nested_keys = Enum.map(nested, fn {key, _} -> key end)
@@ -3051,9 +3085,13 @@ defmodule Peri do
 
     defp validate_and_cast_nested(changeset, _key, nil, _schema, _cardinality), do: changeset
 
-    defp validate_and_cast_nested(changeset, key, value, schema, :one) do
+    defp validate_and_cast_nested(changeset, key, value, schema, :one) when is_map(value) do
       nested = process_changeset(schema, value)
       cast_nested_result(changeset, key, nested)
+    end
+
+    defp validate_and_cast_nested(changeset, key, _value, _schema, :one) do
+      Ecto.Changeset.add_error(changeset, key, "is invalid")
     end
 
     defp validate_and_cast_nested(changeset, key, values, schema, :many) when is_list(values) do
