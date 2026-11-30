@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.12.3](https://github.com/zoedsoupe/peri/compare/v0.12.2...v0.12.3) (2026-11-29)
+
+
+### Tests
+
+* introduce more robust pbt ([5c37956](https://github.com/zoedsoupe/peri/commit/5c37956c0453d48763664d531207bb6c257a15f7))
+
 ## [0.12.2](https://github.com/zoedsoupe/peri/compare/v0.12.1...v0.12.2) (2026-11-25)
 
 
