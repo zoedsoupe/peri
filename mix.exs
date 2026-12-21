@@ -49,7 +49,10 @@ defmodule Peri.MixProject do
   defp package do
     [
       name: "peri",
-      links: %{"GitHub" => @source_url},
+      links: %{
+        "GitHub" => @source_url,
+        "Sponsor" => "https://github.com/sponsors/zoedsoupe"
+      },
       licenses: ["MIT"]
     ]
   end
