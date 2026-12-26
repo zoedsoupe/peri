@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.12.4](https://github.com/zoedsoupe/peri/compare/v0.12.3...v0.12.4) (2026-12-26)
+
+
+### Documentation
+
+* **sponsors:** add GitHub Sponsors section and perks ([2f20e4d](https://github.com/zoedsoupe/peri/commit/2f20e4dd308a7efee02464af33449ef0935e44ce))
+
+
+### Miscellaneous Chores
+
+* update contact email ([44ba584](https://github.com/zoedsoupe/peri/commit/44ba584a0a74574e5d2beb3f8423482ee32dc470))
+
 ## [0.12.3](https://github.com/zoedsoupe/peri/compare/v0.12.2...v0.12.3) (2026-11-29)
 
 
